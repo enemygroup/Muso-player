@@ -73,6 +73,7 @@ fun HomeScreen(
     var selectedIds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(setOf<Long>()) }
     var showPlaylistPicker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var confirmBulkDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var actionSong by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.musoplayer.app.model.Song?>(null) }
     val selectedSongs = songs.filter { it.id in selectedIds }
     val deleteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -206,21 +207,12 @@ fun HomeScreen(
                                     .clickable { onOpenArtist(artist.name) },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0x33FFFFFF))
-                                        .border(1.dp, MusoColors.Border, CircleShape),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        artist.name.firstOrNull()?.uppercase() ?: "?",
-                                        color = MusoColors.TextPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp,
-                                    )
-                                }
+                                val artistSong = songs.firstOrNull { it.artist == artist.name }
+                                SongArtwork(
+                                    artistSong?.let { artworkFor(it.id, it.albumId, overrides) },
+                                    64.dp,
+                                    shape = CircleShape,
+                                )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     artist.name,
@@ -288,7 +280,7 @@ fun HomeScreen(
                                 Icon(Icons.Filled.PlaylistAdd, null); Spacer(Modifier.width(5.dp)); Text("Add to playlist")
                             }
                             OutlinedButton(onClick = { confirmBulkDelete = true }, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Filled.Delete, null); Spacer(Modifier.width(5.dp)); Text("Delete all")
+                                Icon(Icons.Filled.Delete, null); Spacer(Modifier.width(5.dp)); Text("Delete selected (${selectedIds.size})")
                             }
                             OutlinedButton(onClick = { selectedIds = emptySet() }) {
                                 Icon(Icons.Filled.Close, null)
@@ -300,9 +292,7 @@ fun HomeScreen(
                     SongRow(
                         song = song,
                         artworkUri = artworkFor(song.id, song.albumId, overrides),
-                        onHold = {
-                            selectedIds = if (song.id in selectedIds) selectedIds - song.id else selectedIds + song.id
-                        },
+                        onHold = { actionSong = song },
                         isCurrent = song.id == playback.songId,
                         onClick = {
                             if (selectedIds.isNotEmpty()) {
@@ -320,6 +310,30 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    actionSong?.let { heldSong ->
+        AlertDialog(
+            onDismissRequest = { actionSong = null },
+            title = { Text(heldSong.title) },
+            text = { Text("${heldSong.artist}\nChoose an action") },
+            confirmButton = {
+                TextButton(onClick = {
+                    selectedIds = selectedIds + heldSong.id
+                    actionSong = null
+                }) { Text("Select") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        val index = songs.indexOfFirst { it.id == heldSong.id }
+                        if (index >= 0) vm.playback.playQueue(songs, index, false, overrides)
+                        actionSong = null
+                    }) { Text("Play") }
+                    TextButton(onClick = { actionSong = null }) { Text("Cancel") }
+                }
+            }
+        )
     }
 
     if (showPlaylistPicker) {

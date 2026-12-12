@@ -30,7 +30,7 @@ import com.musoplayer.app.ui.MusoViewModel
 import com.musoplayer.app.ui.components.GlassCard
 import com.musoplayer.app.ui.theme.MusoColors
 
-/** Equalizer: presets, five adjustable bands, bass boost and virtualizer. Changes apply to the music right away. */
+/** Stage 27 premium audio: ten adjustable EQ bands, presets, bass boost and virtualizer. */
 @Composable
 fun EqualizerScreen(vm: MusoViewModel, onBack: () -> Unit) {
     val settings by vm.equalizerSettings.collectAsStateWithLifecycle()
@@ -82,7 +82,7 @@ fun EqualizerScreen(vm: MusoViewModel, onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
 
         GlassCard {
-            Text("Bands", color = MusoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text("10-Band Premium Equalizer", color = MusoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             EqualizerPresets.labels.forEachIndexed { index, label ->
                 BandRow(label = label, gain = gains[index]) { value ->
                     val newCustom = gains.toMutableList().also { it[index] = value }
@@ -110,7 +110,7 @@ fun EqualizerScreen(vm: MusoViewModel, onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
 
         OutlinedButton(
-            onClick = { update { copy(preset = "Normal", custom = listOf(0f, 0f, 0f, 0f, 0f), bassBoost = 0, virtualizer = 0) } },
+            onClick = { update { copy(preset = "Normal", custom = List(10) { 0f }, bassBoost = 0, virtualizer = 0) } },
             modifier = Modifier.fillMaxWidth(),
             colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = MusoColors.TextPrimary),
         ) {

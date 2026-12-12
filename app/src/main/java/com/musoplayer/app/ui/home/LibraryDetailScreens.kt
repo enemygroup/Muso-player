@@ -112,21 +112,11 @@ fun ArtistDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x33FFFFFF))
-                        .border(1.dp, MusoColors.Border, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        artistName.firstOrNull()?.uppercase() ?: "?",
-                        color = MusoColors.TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 40.sp,
-                    )
-                }
+                SongArtwork(
+                    songs.firstOrNull()?.let { artworkFor(it.id, it.albumId, overrides) },
+                    120.dp,
+                    shape = CircleShape,
+                )
                 Spacer(Modifier.height(10.dp))
                 Text(artistName, color = MusoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 22.sp, textAlign = TextAlign.Center)
                 Text("${songs.size} songs • ${albums.size} albums", color = MusoColors.TextSecondary, fontSize = 12.sp)

@@ -24,6 +24,7 @@ class MediaStoreScanner(private val context: Context) {
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM_ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.DURATION,
@@ -52,6 +53,7 @@ class MediaStoreScanner(private val context: Context) {
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+                val albumArtistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST)
                 val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
                 val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
@@ -65,9 +67,11 @@ class MediaStoreScanner(private val context: Context) {
                         title = cursor.getString(titleCol)
                             ?.takeUnless { it == MediaStore.UNKNOWN_STRING || it.isBlank() }
                             ?: "Unknown title",
-                        artist = cursor.getString(artistCol)
+                        artist = (cursor.getString(artistCol)
                             ?.takeUnless { it == MediaStore.UNKNOWN_STRING || it.isBlank() }
-                            ?: "Unknown artist",
+                            ?: if (albumArtistCol >= 0) cursor.getString(albumArtistCol)
+                                ?.takeUnless { it == MediaStore.UNKNOWN_STRING || it.isBlank() } else null)
+                            ?: "Artist not set",
                         album = cursor.getString(albumCol)
                             ?.takeUnless { it == MediaStore.UNKNOWN_STRING || it.isBlank() }
                             ?: "Unknown album",

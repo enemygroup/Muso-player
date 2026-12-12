@@ -85,7 +85,7 @@ class UserPreferences(context: Context) {
             enabled = p[Keys.EQ_ENABLED] ?: d.enabled,
             preset = p[Keys.EQ_NAME] ?: d.preset,
             custom = p[Keys.EQ_CUSTOM]?.split(",")?.mapNotNull { it.toFloatOrNull() }
-                ?.takeIf { it.size == 5 } ?: d.custom,
+                ?.takeIf { it.size == 10 } ?: d.custom,
             bassBoost = p[Keys.EQ_BASS] ?: d.bassBoost,
             virtualizer = p[Keys.EQ_VIRTUALIZER] ?: d.virtualizer,
         )

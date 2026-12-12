@@ -9,7 +9,7 @@ import kotlin.math.abs
 data class EqualizerSettings(
     val enabled: Boolean = true,
     val preset: String = "Normal",
-    val custom: List<Float> = listOf(0f, 0f, 0f, 0f, 0f),
+    val custom: List<Float> = List(10) { 0f },
     val bassBoost: Int = 0,
     val virtualizer: Int = 0,
 )
@@ -17,23 +17,24 @@ data class EqualizerSettings(
 object EqualizerPresets {
     val names: List<String> = listOf("Normal", "Rock", "Pop", "Classical", "Jazz", "Bass", "Vocal", "Custom")
 
-    /** Five standard bands. Gains are in dB. */
-    val labels: List<String> = listOf("60Hz", "230Hz", "910Hz", "3.6kHz", "14kHz")
-    val centersHz: IntArray = intArrayOf(60, 230, 910, 3600, 14000)
+    /** Ten standard graphic-EQ bands. Gains are in dB. */
+    val labels: List<String> = listOf("31Hz", "62Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz")
+    val centersHz: IntArray = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
 
     private val gains: Map<String, List<Float>> = mapOf(
-        "Normal" to listOf(0f, 0f, 0f, 0f, 0f),
-        "Rock" to listOf(4f, 2f, -1f, 3f, 4f),
-        "Pop" to listOf(-1f, 2f, 4f, 2f, -1f),
-        "Classical" to listOf(4f, 3f, 0f, 2f, 3f),
-        "Jazz" to listOf(3f, 2f, 0f, 2f, 4f),
-        "Bass" to listOf(6f, 4f, 2f, 0f, -1f),
-        "Vocal" to listOf(-2f, 0f, 3f, 4f, 1f),
+        "Normal" to List(10) { 0f },
+        "Rock" to listOf(4f, 4f, 3f, 1f, -1f, 0f, 2f, 3f, 4f, 4f),
+        "Pop" to listOf(-1f, 0f, 2f, 3f, 3f, 2f, 0f, 1f, 2f, 2f),
+        "Classical" to listOf(4f, 3f, 2f, 1f, 0f, 0f, 1f, 2f, 3f, 4f),
+        "Jazz" to listOf(3f, 2f, 1f, 2f, -1f, -1f, 0f, 2f, 3f, 4f),
+        "Bass" to listOf(6f, 6f, 5f, 3f, 1f, 0f, -1f, -2f, -2f, -2f),
+        "Vocal" to listOf(-2f, -1f, 0f, 1f, 3f, 4f, 4f, 3f, 1f, 0f),
     )
 
-    /** The five gains the screen shows. Custom uses the user's own values. */
+    /** The ten gains the screen shows. Custom uses the user's own values. */
     fun gainsFor(settings: EqualizerSettings): List<Float> =
-        if (settings.preset == "Custom") settings.custom else gains[settings.preset] ?: gains.getValue("Normal")
+        if (settings.preset == "Custom") settings.custom.takeIf { it.size == 10 } ?: List(10) { 0f }
+        else gains[settings.preset] ?: gains.getValue("Normal")
 }
 
 /**
