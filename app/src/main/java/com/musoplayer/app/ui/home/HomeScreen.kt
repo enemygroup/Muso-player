@@ -23,6 +23,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import com.musoplayer.app.ui.playlist.PickPlaylistDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,11 +70,13 @@ fun HomeScreen(
     val overrides by vm.artworkOverrides.collectAsStateWithLifecycle()
     val playback by vm.playback.state.collectAsStateWithLifecycle()
     val playlists by vm.playlists.collectAsStateWithLifecycle()
+    val hiddenHomeIds by vm.hiddenHomeSongIds.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var selectedIds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(setOf<Long>()) }
     var showPlaylistPicker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var confirmBulkDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var actionSong by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.musoplayer.app.model.Song?>(null) }
+    val homeSongs = songs.filterNot { it.id in hiddenHomeIds }
     val selectedSongs = songs.filter { it.id in selectedIds }
     val deleteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -266,8 +269,8 @@ fun HomeScreen(
                         SectionHeader(if (selectedIds.isEmpty()) "All Songs" else "${selectedIds.size} selected")
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = {
-                            selectedIds = if (selectedIds.size == songs.size) emptySet() else songs.map { it.id }.toSet()
-                        }) { Text(if (selectedIds.size == songs.size) "Deselect all" else "Select all") }
+                            selectedIds = if (selectedIds.size == homeSongs.size) emptySet() else homeSongs.map { it.id }.toSet()
+                        }) { Text(if (selectedIds.size == homeSongs.size) "Deselect all" else "Select all") }
                     }
                 }
                 if (selectedIds.isNotEmpty()) {
@@ -288,11 +291,29 @@ fun HomeScreen(
                         }
                     }
                 }
-                itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                if (hiddenHomeIds.isNotEmpty()) {
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${hiddenHomeIds.size} hidden from Home", color = MusoColors.TextSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { vm.restoreAllHomeSongs() }) { Text("Undo / Restore all") }
+                        }
+                    }
+                }
+                itemsIndexed(homeSongs, key = { _, song -> song.id }) { _, song ->
+                    val index = songs.indexOfFirst { it.id == song.id }
                     SongRow(
                         song = song,
                         artworkUri = artworkFor(song.id, song.albumId, overrides),
                         onHold = { actionSong = song },
+                        // Only the currently playing row can be swiped away from Home.
+                        // This hides the row only; playback and the original audio file stay untouched.
+                        onSwipeDismiss = if (song.id == playback.songId) {
+                            {
+                                vm.hideSongFromHome(song.id)
+                                selectedIds = selectedIds - song.id
+                                Toast.makeText(context, "Now playing song removed from Home. Playback continues.", Toast.LENGTH_SHORT).show()
+                            }
+                        } else null,
                         isCurrent = song.id == playback.songId,
                         onClick = {
                             if (selectedIds.isNotEmpty()) {
@@ -318,10 +339,16 @@ fun HomeScreen(
             title = { Text(heldSong.title) },
             text = { Text("${heldSong.artist}\nChoose an action") },
             confirmButton = {
-                TextButton(onClick = {
-                    selectedIds = selectedIds + heldSong.id
-                    actionSong = null
-                }) { Text("Select") }
+                Row {
+                    TextButton(onClick = {
+                        vm.openSongMenu(heldSong)
+                        actionSong = null
+                    }) { Text("More / Edit") }
+                    TextButton(onClick = {
+                        selectedIds = selectedIds + heldSong.id
+                        actionSong = null
+                    }) { Text("Select") }
+                }
             },
             dismissButton = {
                 Row {

@@ -11,6 +11,22 @@ data class Song(
     val sizeBytes: Long,
     val contentUri: String,
     val dateAdded: Long,
+    val albumArtist: String = "",
+    val genre: String = "",
+    val year: String = "",
+    val track: String = "",
+    val composer: String = "",
+)
+
+data class SongMetadata(
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val albumArtist: String = "",
+    val genre: String = "",
+    val year: String = "",
+    val track: String = "",
+    val composer: String = "",
 )
 
 data class Album(

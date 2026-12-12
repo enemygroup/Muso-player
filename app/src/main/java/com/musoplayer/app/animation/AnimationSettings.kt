@@ -54,4 +54,6 @@ data class AnimationSettings(
     val color: AnimationColor = AnimationColor.WHITE,
     val applyNowPlaying: Boolean = true,
     val applyMiniPlayer: Boolean = true,
+    val beatSync: Boolean = false,
+    val beatSensitivity: Float = 0.7f,
 )

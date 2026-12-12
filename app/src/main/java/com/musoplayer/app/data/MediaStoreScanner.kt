@@ -25,6 +25,9 @@ class MediaStoreScanner(private val context: Context) {
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM_ARTIST,
+            MediaStore.Audio.Media.YEAR,
+            MediaStore.Audio.Media.TRACK,
+            MediaStore.Audio.Media.COMPOSER,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.DURATION,
@@ -54,6 +57,9 @@ class MediaStoreScanner(private val context: Context) {
                 val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val albumArtistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST)
+                val yearCol = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
+                val trackCol = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
+                val composerCol = cursor.getColumnIndex(MediaStore.Audio.Media.COMPOSER)
                 val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
                 val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
@@ -83,6 +89,10 @@ class MediaStoreScanner(private val context: Context) {
                             id,
                         ).toString(),
                         dateAdded = cursor.getLong(dateCol),
+                        albumArtist = if (albumArtistCol >= 0) cursor.getString(albumArtistCol).orEmpty() else "",
+                        year = if (yearCol >= 0 && !cursor.isNull(yearCol)) cursor.getInt(yearCol).takeIf { it > 0 }?.toString().orEmpty() else "",
+                        track = if (trackCol >= 0 && !cursor.isNull(trackCol)) cursor.getInt(trackCol).toString() else "",
+                        composer = if (composerCol >= 0) cursor.getString(composerCol).orEmpty() else "",
                     )
                 }
             }

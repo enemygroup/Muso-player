@@ -15,6 +15,8 @@ import com.musoplayer.app.audio.EqualizerSettings
 import com.musoplayer.app.ui.theme.UiSettings
 import com.musoplayer.app.animation.AnimationColor
 import com.musoplayer.app.animation.AnimationSettings
+import com.musoplayer.app.model.SongMetadata
+import android.util.Base64
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -49,6 +51,8 @@ class UserPreferences(context: Context) {
         val ANIM_COLOR = stringPreferencesKey("anim_color")
         val ANIM_NOW_PLAYING = booleanPreferencesKey("anim_now_playing")
         val ANIM_MINI_PLAYER = booleanPreferencesKey("anim_mini_player")
+        val ANIM_BEAT_SYNC = booleanPreferencesKey("anim_beat_sync")
+        val ANIM_BEAT_SENSITIVITY = floatPreferencesKey("anim_beat_sensitivity")
         val EQ_ENABLED = booleanPreferencesKey("eq_enabled")
         val EQ_NAME = stringPreferencesKey("eq_name")
         val EQ_CUSTOM = stringPreferencesKey("eq_custom")
@@ -59,6 +63,54 @@ class UserPreferences(context: Context) {
         val UI_SHADOW = floatPreferencesKey("ui_shadow")
         val UI_CORNER = floatPreferencesKey("ui_corner")
         val UI_COMPACT = booleanPreferencesKey("ui_compact")
+        val SONG_METADATA = stringPreferencesKey("song_metadata_overrides")
+        val HIDDEN_HOME_SONGS = stringPreferencesKey("hidden_home_song_ids")
+    }
+
+    val hiddenHomeSongIds: Flow<Set<Long>> = store.data.map { prefs ->
+        prefs[Keys.HIDDEN_HOME_SONGS].orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    suspend fun setHomeSongHidden(songId: Long, hidden: Boolean) {
+        store.edit { prefs ->
+            val ids = prefs[Keys.HIDDEN_HOME_SONGS].orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toMutableSet()
+            if (hidden) ids += songId else ids -= songId
+            prefs[Keys.HIDDEN_HOME_SONGS] = ids.joinToString(",")
+        }
+    }
+
+    suspend fun restoreAllHomeSongs() {
+        store.edit { it.remove(Keys.HIDDEN_HOME_SONGS) }
+    }
+
+    /** Per-song metadata overrides. These are applied globally to every library screen and playback item. */
+    val songMetadataOverrides: Flow<Map<Long, SongMetadata>> = store.data.map { prefs ->
+        val raw = prefs[Keys.SONG_METADATA].orEmpty()
+        raw.lineSequence().mapNotNull { line ->
+            val parts = line.split("~")
+            if (parts.size != 9) return@mapNotNull null
+            val id = parts[0].toLongOrNull() ?: return@mapNotNull null
+            fun decode(index: Int): String = runCatching {
+                String(Base64.decode(parts[index], Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
+            }.getOrDefault("")
+            id to SongMetadata(decode(1), decode(2), decode(3), decode(4), decode(5), decode(6), decode(7), decode(8))
+        }.toMap()
+    }
+
+    suspend fun saveSongMetadata(songId: Long, metadata: SongMetadata) {
+        fun encode(value: String): String = Base64.encodeToString(value.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP)
+        store.edit { prefs ->
+            val current = prefs[Keys.SONG_METADATA].orEmpty().lineSequence().filter { it.isNotBlank() && it.substringBefore("~").toLongOrNull() != songId }.toMutableList()
+            current += listOf(songId.toString(), metadata.title, metadata.artist, metadata.album, metadata.albumArtist, metadata.genre, metadata.year, metadata.track, metadata.composer).mapIndexed { index, value -> if (index == 0) value else encode(value) }.joinToString("~")
+            prefs[Keys.SONG_METADATA] = current.joinToString("\n")
+        }
+    }
+
+    suspend fun clearSongMetadata(songId: Long) {
+        store.edit { prefs ->
+            prefs[Keys.SONG_METADATA] = prefs[Keys.SONG_METADATA].orEmpty().lineSequence()
+                .filter { it.isNotBlank() && it.substringBefore("~").toLongOrNull() != songId }.joinToString("\n")
+        }
     }
 
     /** Animation Studio settings. Missing values fall back to the defaults. */
@@ -75,6 +127,8 @@ class UserPreferences(context: Context) {
             color = AnimationColor.entries.firstOrNull { it.name == p[Keys.ANIM_COLOR] } ?: defaults.color,
             applyNowPlaying = p[Keys.ANIM_NOW_PLAYING] ?: defaults.applyNowPlaying,
             applyMiniPlayer = p[Keys.ANIM_MINI_PLAYER] ?: defaults.applyMiniPlayer,
+            beatSync = p[Keys.ANIM_BEAT_SYNC] ?: defaults.beatSync,
+            beatSensitivity = p[Keys.ANIM_BEAT_SENSITIVITY] ?: defaults.beatSensitivity,
         )
     }
 
@@ -152,6 +206,8 @@ class UserPreferences(context: Context) {
             it[Keys.ANIM_COLOR] = s.color.name
             it[Keys.ANIM_NOW_PLAYING] = s.applyNowPlaying
             it[Keys.ANIM_MINI_PLAYER] = s.applyMiniPlayer
+            it[Keys.ANIM_BEAT_SYNC] = s.beatSync
+            it[Keys.ANIM_BEAT_SENSITIVITY] = s.beatSensitivity
         }
     }
 

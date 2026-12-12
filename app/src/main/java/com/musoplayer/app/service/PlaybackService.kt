@@ -13,6 +13,7 @@ import androidx.media3.session.MediaSessionService
 import com.musoplayer.app.MainActivity
 import com.musoplayer.app.MusoApplication
 import com.musoplayer.app.audio.MusoEqualizer
+import com.musoplayer.app.audio.BeatAudioSession
 import com.musoplayer.app.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,7 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)      // keep the CPU awake while playing
             .build()
         player.addListener(playerListener)
+        BeatAudioSession.update(player.audioSessionId)
 
         // The equalizer attaches to the player's audio session and keeps the saved settings.
         ioScope.launch {
@@ -103,6 +105,7 @@ class PlaybackService : MediaSessionService() {
         mainScope.cancel()
         mediaSession?.release()
         mediaSession = null
+        BeatAudioSession.update(0)
         MusoEqualizer.release()
         player.removeListener(playerListener)
         player.release()

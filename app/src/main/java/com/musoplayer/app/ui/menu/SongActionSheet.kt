@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -29,6 +30,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Checkbox
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musoplayer.app.model.Song
+import com.musoplayer.app.model.SongMetadata
 import com.musoplayer.app.ui.MusoViewModel
 import com.musoplayer.app.ui.components.ArtworkEditorDialog
 import com.musoplayer.app.ui.components.artworkFor
@@ -78,6 +82,7 @@ fun SongActionHost(vm: MusoViewModel) {
     var artworkSong by remember { mutableStateOf<Song?>(null) }
     var pendingArtworkSongId by remember { mutableStateOf<Long?>(null) }
     var detailsFor by remember { mutableStateOf<Song?>(null) }
+    var editMetadataFor by remember { mutableStateOf<Song?>(null) }
     var deleteFor by remember { mutableStateOf<Song?>(null) }
 
     val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -163,6 +168,10 @@ fun SongActionHost(vm: MusoViewModel) {
                     artworkSong = song
                     vm.closeSongMenu()
                 }
+                MenuOption(Icons.Filled.Edit, "Edit All Metadata") {
+                    editMetadataFor = song
+                    vm.closeSongMenu()
+                }
                 MenuOption(Icons.Filled.Info, "Song Details") {
                     detailsFor = song
                     vm.closeSongMenu()
@@ -231,6 +240,11 @@ fun SongActionHost(vm: MusoViewModel) {
                     DetailLine("Title", song.title)
                     DetailLine("Artist", song.artist)
                     DetailLine("Album", song.album)
+                    DetailLine("Album Artist", song.albumArtist.ifBlank { "Not set" })
+                    DetailLine("Genre", song.genre.ifBlank { "Not set" })
+                    DetailLine("Year", song.year.ifBlank { "Not set" })
+                    DetailLine("Track", song.track.ifBlank { "Not set" })
+                    DetailLine("Composer", song.composer.ifBlank { "Not set" })
                     DetailLine("Duration", formatDuration(song.durationMs))
                     DetailLine("Size", formatSize(song.sizeBytes))
                 }
@@ -240,6 +254,19 @@ fun SongActionHost(vm: MusoViewModel) {
                     Text("Close", color = MusoColors.TextPrimary)
                 }
             },
+        )
+    }
+
+    editMetadataFor?.let { song ->
+        SongMetadataEditorDialog(
+            song = song,
+            onSave = { metadata, allArtistTracks ->
+                if (allArtistTracks) vm.renameArtistEverywhere(song.artist, metadata.artist)
+                vm.updateSongMetadata(song.id, metadata)
+                editMetadataFor = null
+            },
+            onReset = { vm.resetSongMetadata(song.id); editMetadataFor = null },
+            onDismiss = { editMetadataFor = null },
         )
     }
 
@@ -269,6 +296,68 @@ fun SongActionHost(vm: MusoViewModel) {
             },
         )
     }
+}
+
+@Composable
+private fun SongMetadataEditorDialog(
+    song: Song,
+    onSave: (SongMetadata, Boolean) -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var title by remember(song.id) { mutableStateOf(song.title) }
+    var artist by remember(song.id) { mutableStateOf(song.artist) }
+    var album by remember(song.id) { mutableStateOf(song.album) }
+    var albumArtist by remember(song.id) { mutableStateOf(song.albumArtist) }
+    var genre by remember(song.id) { mutableStateOf(song.genre) }
+    var year by remember(song.id) { mutableStateOf(song.year) }
+    var track by remember(song.id) { mutableStateOf(song.track) }
+    var composer by remember(song.id) { mutableStateOf(song.composer) }
+    var applyArtistToAll by remember(song.id) { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MusoColors.Background,
+        title = { Text("Edit song metadata", color = MusoColors.TextPrimary) },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                MetadataField("Title", title) { title = it }
+                MetadataField("Artist", artist) { artist = it }
+                MetadataField("Album", album) { album = it }
+                MetadataField("Album Artist", albumArtist) { albumArtist = it }
+                MetadataField("Genre", genre) { genre = it }
+                MetadataField("Year", year) { year = it }
+                MetadataField("Track number", track) { track = it }
+                MetadataField("Composer", composer) { composer = it }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = applyArtistToAll, onCheckedChange = { applyArtistToAll = it })
+                    Text("Rename this artist on all matching songs", color = MusoColors.TextPrimary, fontSize = 12.sp)
+                }
+                Text("Changes are saved in Muso Player and appear across its screens. Original audio tags are not rewritten.", color = MusoColors.TextSecondary, fontSize = 11.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(SongMetadata(title.trim(), artist.trim(), album.trim(), albumArtist.trim(), genre.trim(), year.trim(), track.trim(), composer.trim()), applyArtistToAll)
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onReset) { Text("Reset") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    )
+}
+
+@Composable
+private fun MetadataField(label: String, value: String, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    )
 }
 
 @Composable

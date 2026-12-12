@@ -185,6 +185,7 @@ fun SongRow(
     isCurrent: Boolean,
     onClick: () -> Unit,
     onHold: (() -> Unit)? = null,
+    onSwipeDismiss: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -196,6 +197,7 @@ fun SongRow(
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                 onHold()
             },
+            onSwipe = onSwipeDismiss,
         )
     } else {
         Modifier.clickable(onClick = onClick)

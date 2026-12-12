@@ -26,6 +26,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,6 +50,11 @@ import com.musoplayer.app.ui.theme.MusoColors
 fun AnimationStudioScreen(vm: MusoViewModel, onBack: () -> Unit) {
     val settings by vm.animationSettings.collectAsStateWithLifecycle()
     val playback by vm.playback.state.collectAsStateWithLifecycle()
+    val beatPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) vm.updateAnimationSettings(settings.copy(beatSync = true))
+    }
 
     fun update(change: AnimationSettings.() -> AnimationSettings) {
         vm.updateAnimationSettings(settings.change())
@@ -80,7 +88,7 @@ fun AnimationStudioScreen(vm: MusoViewModel, onBack: () -> Unit) {
                     .height(200.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                MusoVisualizer(settings = settings, isPlaying = true, modifier = Modifier.fillMaxSize())
+                MusoVisualizer(settings = settings, isPlaying = playback.isPlaying, modifier = Modifier.fillMaxSize())
             }
             Text(
                 ANIMATION_STYLE_NAMES[settings.style],
@@ -96,6 +104,31 @@ fun AnimationStudioScreen(vm: MusoViewModel, onBack: () -> Unit) {
             SwitchRow("Animations", settings.enabled) { value -> update { copy(enabled = value) } }
             SwitchRow("Apply to Now Playing", settings.applyNowPlaying) { value -> update { copy(applyNowPlaying = value) } }
             SwitchRow("Apply to Mini Player", settings.applyMiniPlayer) { value -> update { copy(applyMiniPlayer = value) } }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        GlassCard {
+            Text("Beat Sync", color = MusoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            SwitchRow("Animate with song beats", settings.beatSync) { enabled ->
+                if (enabled) beatPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                else update { copy(beatSync = false) }
+            }
+            Text(
+                "Uses the playing track's audio-session waveform for live bass and beat response. Android may ask for audio permission; no recording is saved.",
+                color = MusoColors.TextSecondary,
+                fontSize = 12.sp,
+            )
+            SliderRow("Beat sensitivity", settings.beatSensitivity, 0.1f..1f, "%.0f%%".format(settings.beatSensitivity * 100f)) { v -> update { copy(beatSensitivity = v) } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Low" to 0.3f, "Medium" to 0.6f, "High" to 1f).forEach { (label, value) ->
+                    FilterChip(
+                        selected = kotlin.math.abs(settings.beatSensitivity - value) < 0.08f,
+                        onClick = { update { copy(beatSensitivity = value) } },
+                        label = { Text(label) },
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(12.dp))

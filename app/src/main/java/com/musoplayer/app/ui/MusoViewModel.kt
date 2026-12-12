@@ -17,6 +17,7 @@ import com.musoplayer.app.database.PlaylistEntity
 import com.musoplayer.app.model.Album
 import com.musoplayer.app.model.Artist
 import com.musoplayer.app.model.Song
+import com.musoplayer.app.model.SongMetadata
 import com.musoplayer.app.player.PlaybackController
 import com.musoplayer.app.repository.LibraryState
 import com.musoplayer.app.utils.albumArtUri
@@ -44,9 +45,22 @@ class MusoViewModel(application: Application) : AndroidViewModel(application) {
 
     val library: StateFlow<LibraryState> = container.library.state
 
-    val songs: StateFlow<List<Song>> = library
-        .map { (it as? LibraryState.Ready)?.songs.orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val songs: StateFlow<List<Song>> = combine(library, container.preferences.songMetadataOverrides) { state, overrides ->
+        val base = (state as? LibraryState.Ready)?.songs.orEmpty()
+        base.map { song ->
+            val edit = overrides[song.id] ?: return@map song
+            song.copy(
+                title = edit.title.ifBlank { song.title },
+                artist = edit.artist.ifBlank { song.artist },
+                album = edit.album.ifBlank { song.album },
+                albumArtist = edit.albumArtist.ifBlank { song.albumArtist },
+                genre = edit.genre.ifBlank { song.genre },
+                year = edit.year.ifBlank { song.year },
+                track = edit.track.ifBlank { song.track },
+                composer = edit.composer.ifBlank { song.composer },
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val albums: StateFlow<List<Album>> = songs
         .map { it.toAlbums() }
@@ -70,6 +84,17 @@ class MusoViewModel(application: Application) : AndroidViewModel(application) {
         val byId = all.associateBy { it.id }
         ids.mapNotNull { byId[it] }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val hiddenHomeSongIds: StateFlow<Set<Long>> = container.preferences.hiddenHomeSongIds
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun hideSongFromHome(songId: Long) {
+        viewModelScope.launch { container.preferences.setHomeSongHidden(songId, true) }
+    }
+
+    fun restoreAllHomeSongs() {
+        viewModelScope.launch { container.preferences.restoreAllHomeSongs() }
+    }
 
     val playlists: StateFlow<List<PlaylistEntity>> = container.playlists.observePlaylists()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -137,6 +162,41 @@ class MusoViewModel(application: Application) : AndroidViewModel(application) {
             val overrides = container.userData.observeArtwork().first()
                 .mapValues { it.value.source }
             playback.restoreLastSession(ready.songs, prefs.lastSongId, prefs.lastPositionMs, overrides)
+        }
+    }
+
+    fun updateSongMetadata(songId: Long, metadata: SongMetadata) {
+        viewModelScope.launch {
+            val current = songs.value.firstOrNull { it.id == songId } ?: return@launch
+            container.preferences.saveSongMetadata(songId, metadata)
+            playback.updateMetadata(
+                songId,
+                metadata.title.ifBlank { current.title },
+                metadata.artist.ifBlank { current.artist },
+                metadata.album.ifBlank { current.album },
+            )
+        }
+    }
+
+    /** Renames an artist across every matching track in the current device library. */
+    fun renameArtistEverywhere(oldName: String, newName: String) {
+        if (oldName.isBlank() || newName.isBlank() || oldName == newName) return
+        viewModelScope.launch {
+            val existing = container.preferences.songMetadataOverrides.first()
+            songs.value.filter { it.artist.equals(oldName, ignoreCase = true) }.forEach { song ->
+                val prior = existing[song.id] ?: SongMetadata()
+                val updated = prior.copy(artist = newName.trim())
+                container.preferences.saveSongMetadata(song.id, updated)
+                playback.updateMetadata(song.id, song.title, newName.trim(), song.album)
+            }
+        }
+    }
+
+    fun resetSongMetadata(songId: Long) {
+        viewModelScope.launch {
+            container.preferences.clearSongMetadata(songId)
+            val original = (library.value as? LibraryState.Ready)?.songs?.firstOrNull { it.id == songId }
+            if (original != null) playback.updateMetadata(songId, original.title, original.artist, original.album)
         }
     }
 

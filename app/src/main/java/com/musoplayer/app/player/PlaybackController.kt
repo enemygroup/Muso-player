@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,7 @@ class PlaybackController private constructor(private val appContext: Context) {
     private var controller: MediaController? = null
     private var connecting = false
     private var tickerStarted = false
+    private var sleepTimerJob: Job? = null
 
     private val _state = MutableStateFlow(PlaybackUiState())
     val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
@@ -120,6 +123,22 @@ class PlaybackController private constructor(private val appContext: Context) {
         c.prepare()
     }
 
+    /** Stops playback after the selected number of minutes. A new timer replaces the old one. */
+    fun startSleepTimer(minutes: Int) {
+        sleepTimerJob?.cancel()
+        if (minutes <= 0) return
+        sleepTimerJob = scope.launch {
+            delay(minutes * 60_000L)
+            controller?.pause()
+            sleepTimerJob = null
+        }
+    }
+
+    fun cancelSleepTimer() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+    }
+
     fun togglePlayPause() {
         val c = controller ?: return
         if (c.isPlaying) c.pause() else c.play()
@@ -186,6 +205,27 @@ class PlaybackController private constructor(private val appContext: Context) {
 
     fun clearQueue() {
         controller?.clearMediaItems()
+    }
+
+    /** Updates title/artist/album on every queued copy of a song without restarting playback. */
+    fun updateMetadata(songId: Long, title: String, artist: String, album: String) {
+        val c = controller ?: return
+        val wasPlaying = c.isPlaying
+        val currentIndex = c.currentMediaItemIndex
+        val position = c.currentPosition
+        for (index in 0 until c.mediaItemCount) {
+            val item = c.getMediaItemAt(index)
+            if (item.mediaId != songId.toString()) continue
+            val updated = item.buildUpon().setMediaMetadata(
+                item.mediaMetadata.buildUpon()
+                    .setTitle(title).setArtist(artist).setAlbumTitle(album).build()
+            ).build()
+            c.replaceMediaItem(index, updated)
+        }
+        if (currentIndex in 0 until c.mediaItemCount) {
+            c.seekTo(currentIndex, position)
+            if (wasPlaying) c.play()
+        }
     }
 
     /**

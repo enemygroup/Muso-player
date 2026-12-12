@@ -1,10 +1,15 @@
 package com.musoplayer.app.ui.animation
 
 import androidx.compose.foundation.Canvas
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -20,6 +25,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import com.musoplayer.app.animation.AnimationSettings
+import com.musoplayer.app.audio.BeatAudioSession
+import com.musoplayer.app.audio.BeatAudioMonitor
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -29,9 +36,8 @@ import kotlin.math.sin
 private const val TWO_PI = 6.2831855f
 
 /**
- * Decorative, time-based animation. It is not tied to audio data, so it runs the same
- * way with or without music. It slows down when nothing is playing.
- * Drawing only reads the animation clock, so the rest of the screen is not recomposed each frame.
+ * Animated music visualizer. When Beat Sync is enabled it reacts to the active player audio
+ * session; otherwise it uses its normal time-based motion. Capture is local to the device.
  */
 @Composable
 fun MusoVisualizer(
@@ -40,6 +46,16 @@ fun MusoVisualizer(
     modifier: Modifier = Modifier,
 ) {
     var phase by remember { mutableFloatStateOf(0f) }
+    val context = LocalContext.current
+    val sessionId by BeatAudioSession.sessionId.collectAsState()
+    val beatLevel by BeatAudioMonitor.level.collectAsState()
+    val canCapture = ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    DisposableEffect(sessionId, isPlaying, settings.beatSync, canCapture) {
+        val shouldCapture = settings.beatSync && isPlaying && canCapture && sessionId > 0
+        if (shouldCapture) BeatAudioMonitor.acquire(sessionId)
+        onDispose { if (shouldCapture) BeatAudioMonitor.release() }
+    }
     val rate = settings.speed.coerceIn(0.1f, 3f) * (if (isPlaying) 1f else 0.35f)
 
     LaunchedEffect(rate) {
@@ -60,7 +76,8 @@ fun MusoVisualizer(
     Canvas(modifier = modifier) {
         val p = phase
         scale(scaleFactor, scaleFactor, pivot = Offset(size.width / 2f, size.height / 2f)) {
-            drawStyle(settings.style, p, base, intensity, glow)
+            val beatBoost = if (settings.beatSync && isPlaying && canCapture) beatLevel * settings.beatSensitivity.coerceIn(0f, 1f) else 0f
+            drawStyle(settings.style, p + beatBoost * 0.9f, base, (intensity * (1f + beatBoost * 0.9f)).coerceIn(0f, 1.8f), (glow + beatBoost * 0.5f).coerceIn(0f, 1.5f))
         }
     }
 }

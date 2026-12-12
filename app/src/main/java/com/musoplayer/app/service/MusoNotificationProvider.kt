@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.UnstableApi
@@ -36,8 +39,10 @@ class MusoNotificationProvider(private val context: Context) : MediaNotification
         val title = player.mediaMetadata.title?.toString().orEmpty()
         val artist = player.mediaMetadata.artist?.toString().orEmpty()
 
+        val songArtwork = loadArtwork(mediaSession)
         val views = RemoteViews(context.packageName, R.layout.notification_player).apply {
-            setImageViewResource(R.id.notif_logo, R.drawable.headphone_hero)
+            if (songArtwork != null) setImageViewBitmap(R.id.notif_logo, songArtwork)
+            else setImageViewResource(R.id.notif_logo, R.drawable.muso_logo)
             setTextViewText(R.id.notif_title, title.ifBlank { "Muso" })
             setTextViewText(R.id.notif_artist, artist)
             setImageViewResource(
@@ -52,6 +57,7 @@ class MusoNotificationProvider(private val context: Context) : MediaNotification
         val notification = NotificationCompat.Builder(context, PlaybackService.PLAYBACK_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(openAppIntent())
+            .setLargeIcon(songArtwork)
             .setCustomContentView(views)
             .setCustomBigContentView(views)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
@@ -62,6 +68,23 @@ class MusoNotificationProvider(private val context: Context) : MediaNotification
             .build()
 
         return MediaNotification(PlaybackService.PLAYBACK_NOTIFICATION_ID, notification)
+    }
+
+    /** Resolve the selected song artwork for the notification and lock-screen large icon. */
+    private fun loadArtwork(session: MediaSession): Bitmap? {
+        val metadata = session.player.mediaMetadata
+        metadata.artworkData?.let { bytes ->
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { return it }
+        }
+        val raw = metadata.artworkUri?.toString()?.takeIf { it.isNotBlank() } ?: return null
+        return runCatching {
+            val uri = Uri.parse(raw)
+            when (uri.scheme) {
+                "file" -> uri.path?.let { BitmapFactory.decodeFile(it) }
+                "content", "android.resource" -> context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                else -> null // Remote artwork is cached by the app before it is assigned.
+            }
+        }.getOrNull()
     }
 
     override fun handleCustomCommand(session: MediaSession, action: String, extras: Bundle): Boolean = false
