@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Owns the ExoPlayer and the MediaSession. It keeps playing in the background, and the
@@ -58,8 +59,13 @@ class PlaybackService : MediaSessionService() {
 
         // The equalizer attaches to the player's audio session and keeps the saved settings.
         ioScope.launch {
+            // Read DataStore on IO, but access ExoPlayer only on its application thread.
             val settings = container.preferences.equalizerSettings.first()
-            MusoEqualizer.attach(player.audioSessionId, settings)
+            withContext(Dispatchers.Main.immediate) {
+                if (::player.isInitialized) {
+                    MusoEqualizer.attach(player.audioSessionId, settings)
+                }
+            }
         }
 
         mediaSession = MediaSession.Builder(this, player)
