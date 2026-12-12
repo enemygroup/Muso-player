@@ -52,6 +52,7 @@ import com.musoplayer.app.ui.theme.MusoColors
 import com.musoplayer.app.ui.theme.neumorphic
 import kotlin.random.Random
 
+import androidx.compose.runtime.setValue
 @Composable
 fun HomeScreen(
     vm: MusoViewModel,

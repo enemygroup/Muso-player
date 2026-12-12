@@ -58,6 +58,8 @@ import com.musoplayer.app.ui.settings.SettingsScreen
 import com.musoplayer.app.ui.theme.MusoColors
 import com.musoplayer.app.ui.theme.neumorphic
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 object Routes {
     const val HOME = "home"
     const val PLAYLISTS = "playlists"

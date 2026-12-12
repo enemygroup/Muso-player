@@ -39,6 +39,8 @@ import com.musoplayer.app.ui.components.showArtworkResult
 import com.musoplayer.app.ui.theme.MusoColors
 import kotlin.random.Random
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 @Composable
 fun PlaylistsScreen(vm: MusoViewModel, onOpenPlaylist: (Long) -> Unit) {
     val playlists by vm.playlists.collectAsStateWithLifecycle()
