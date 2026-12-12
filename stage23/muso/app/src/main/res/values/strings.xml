@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">MUSO PLAYER</string>
+    <string name="app_tagline">Your Music. Your World.</string>
+    <string name="app_version">1.0.0</string>
+    <string name="about_copyright">© 2026 MUSO PLAYER. All Rights Reserved.</string>
+    <string name="about_description">MUSO PLAYER is a premium offline music player designed to make your music experience simple, beautiful and personal.\n\nEnjoy your favorite music directly from your device, create personalized playlists, customize song artwork, manage your music library and control playback with a beautiful Black &amp; White Glassmorphism interface.\n\nNo subscription. No premium restrictions. Just your music, your way.</string>
+    <string name="playback_channel_name">Music playback</string>
+    <string name="privacy_policy_body">MUSO PLAYER is an offline music player. It reads the music files stored on your device so it can show and play them.
+
+Your music library is never uploaded to any server. The app does not collect personal data, does not use location, contacts, camera or microphone, and does not show ads.
+
+The only information stored is kept on this device: your playlists, favorites, custom artwork choices, playback history and settings.
+
+Artwork links you enter are fetched only to display the image. Uninstalling the app removes all of this data.</string>
+</resources>
