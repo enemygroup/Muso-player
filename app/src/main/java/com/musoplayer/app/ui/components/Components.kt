@@ -190,7 +190,7 @@ fun SongRow(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val gesture = if (onHold != null) {
         Modifier.holdOrTap(
-            holdMillis = 3000L,
+            holdMillis = 1000L,
             onTap = onClick,
             onHold = {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
