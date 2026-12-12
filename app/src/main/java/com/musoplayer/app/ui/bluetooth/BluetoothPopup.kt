@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -70,6 +69,7 @@ import androidx.core.content.ContextCompat
 import com.musoplayer.app.R
 import com.musoplayer.app.bluetooth.BluetoothConnectionEvents
 import com.musoplayer.app.bluetooth.BluetoothEvent
+import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -91,17 +91,6 @@ data class BatteryLevels(
 @Composable
 fun BluetoothPopupHost() {
     val context = LocalContext.current
-
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(Unit) {
-        // Needed to show the device name on Android 12 and newer.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
-        }
-    }
 
     // Register the receiver only while this composable is on screen.
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -160,8 +149,8 @@ private fun BluetoothPopupCard(
     onRequestClose: () -> Unit,
     onGone: () -> Unit,
 ) {
-    val scale = remember { Animatable(0.75f) }
-    val alpha = remember { Animatable(0f) }
+    val scaleAnim = remember { Animatable(0.75f) }
+    val fadeAnim = remember { Animatable(0f) }
     val timer = remember { Animatable(1f) }
     val titleReveal = remember { Animatable(0f) }
     val productReveal = remember { Animatable(0f) }
@@ -171,8 +160,8 @@ private fun BluetoothPopupCard(
     LaunchedEffect(closing) {
         if (!closing) {
             // Entry: scale 0.75 -> 1 with a soft spring, opacity 0 -> 1 in 500ms.
-            launch { scale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 300f)) }
-            alpha.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+            launch { scaleAnim.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 300f)) }
+            fadeAnim.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
             // The 5 second timer starts only once the popup is fully visible.
             launch { titleReveal.animateTo(1f, tween(700)) }
             launch { productReveal.animateTo(1f, tween(600)) }
@@ -180,8 +169,8 @@ private fun BluetoothPopupCard(
             currentOnRequestClose()
         } else {
             // Exit: scale down slightly and fade out in 350ms, then remove.
-            launch { scale.animateTo(0.95f, tween(350)) }
-            alpha.animateTo(0f, tween(350))
+            launch { scaleAnim.animateTo(0.95f, tween(350)) }
+            fadeAnim.animateTo(0f, tween(350))
             currentOnGone()
         }
     }
@@ -195,9 +184,9 @@ private fun BluetoothPopupCard(
             .widthIn(max = 420.dp)
             .fillMaxWidth()
             .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-                this.alpha = alpha.value
+                scaleX = scaleAnim.value
+                scaleY = scaleAnim.value
+                this.alpha = fadeAnim.value
             }
             .shadow(elevation = 24.dp, shape = cardShape, ambientColor = Color.White, spotColor = Color.White)
             .clip(cardShape)

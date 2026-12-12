@@ -36,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.musoplayer.app.permissions.AudioPermission
 import com.musoplayer.app.permissions.NotificationPermission
+import com.musoplayer.app.permissions.StartupPermissions
 import com.musoplayer.app.ui.MusoViewModel
 import com.musoplayer.app.ui.about.AboutScreen
 import com.musoplayer.app.ui.animation.AnimationStudioScreen
@@ -138,6 +139,9 @@ fun MusoRoot() {
     LaunchedEffect(Unit) {
         if (AudioPermission.isGranted(context)) vm.refreshLibrary()
     }
+
+    // Ask for all permissions as soon as the app opens (audio, notifications, nearby devices).
+    StartupPermissions(onDone = { vm.refreshLibrary() })
 
     // Notification permission is asked once, when playback first starts. Playback works without it.
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
