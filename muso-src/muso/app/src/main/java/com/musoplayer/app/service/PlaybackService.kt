@@ -90,6 +90,12 @@ class PlaybackService : MediaSessionService() {
                 MusoNotificationProvider.ACTION_NEXT -> player.seekToNext()
                 WidgetUpdater.ACTION_FAVORITE -> player.currentMediaItem?.mediaId?.toLongOrNull()
                     ?.let { WidgetUpdater.toggleFavorite(this, it, ioScope) }
+                WidgetUpdater.ACTION_SHUFFLE -> player.shuffleModeEnabled = !player.shuffleModeEnabled
+                WidgetUpdater.ACTION_REPEAT -> player.repeatMode = when (player.repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
                 MusoNotificationProvider.ACTION_PLAY_PAUSE ->
                     if (player.playWhenReady) player.pause() else player.play()
             }
@@ -148,7 +154,7 @@ class PlaybackService : MediaSessionService() {
     /** Moves the widget progress bar once a second while music plays. */
     private fun startWidgetTicker() = mainScope.launch {
         while (isActive) {
-            delay(1_000L)
+            delay(2_000L)
             if (player.isPlaying) WidgetUpdater.onProgressTick(this@PlaybackService, player)
         }
     }

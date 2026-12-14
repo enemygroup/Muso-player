@@ -17,6 +17,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleOpenedFile(intent)
+        handleWidgetIntent(intent)
         setContent {
             MusoTheme {
                 // The Bluetooth popup sits above the whole app.
@@ -25,6 +27,26 @@ class MainActivity : ComponentActivity() {
                     BluetoothPopupHost()
                 }
             }
+        }
+    }
+
+    /** Called when the user opens an audio file with MUSO PLAYER from a file manager. */
+    private fun handleOpenedFile(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        PlaybackController.get(this).playExternal(uri)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleOpenedFile(intent)
+        handleWidgetIntent(intent)
+    }
+
+    /** A widget was tapped: open the Now Playing screen. */
+    private fun handleWidgetIntent(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(com.musoplayer.app.widget.WidgetRenderer.EXTRA_OPEN_NOW_PLAYING, false) == true) {
+            com.musoplayer.app.navigation.NavRequests.requestNowPlaying()
         }
     }
 

@@ -1,6 +1,7 @@
 package com.musoplayer.app.ui
 
 import android.app.Application
+import com.musoplayer.app.widget.WidgetUpdater
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,7 +10,9 @@ import com.musoplayer.app.animation.AnimationSettings
 import com.musoplayer.app.artwork.ArtworkStore
 import com.musoplayer.app.ui.theme.MusoPalette
 import com.musoplayer.app.ui.theme.UiSettings
+import com.musoplayer.app.audio.EqualizerPresets
 import com.musoplayer.app.audio.EqualizerSettings
+import com.musoplayer.app.audio.UserPreset
 import com.musoplayer.app.audio.MusoEqualizer
 import com.musoplayer.app.artwork.ArtworkUrlValidator
 import com.musoplayer.app.artwork.UrlValidation
@@ -139,9 +142,49 @@ class MusoViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { container.preferences.clearSearchHistory() }
     }
 
+    private val equalizerHistory = ArrayDeque<EqualizerSettings>()
+    private val _canRestorePrevious = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val canRestorePrevious: StateFlow<Boolean> = _canRestorePrevious
+
+    /** Applies and saves a change. The previous state is remembered for Restore Previous. */
     fun updateEqualizer(settings: EqualizerSettings) {
+        val before = equalizerSettings.value
+        if (before != settings) {
+            equalizerHistory.addLast(before)
+            if (equalizerHistory.size > 20) equalizerHistory.removeFirst()
+            _canRestorePrevious.value = true
+        }
         MusoEqualizer.apply(settings)
         viewModelScope.launch { container.preferences.saveEqualizerSettings(settings) }
+    }
+
+    fun restorePreviousEqualizer() {
+        val previous = equalizerHistory.removeLastOrNull() ?: return
+        _canRestorePrevious.value = equalizerHistory.isNotEmpty()
+        MusoEqualizer.apply(previous)
+        viewModelScope.launch { container.preferences.saveEqualizerSettings(previous) }
+    }
+
+    /** Saves the currently shown gains as a named preset and selects it. */
+    fun saveUserPreset(name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        val current = equalizerSettings.value
+        val gains = EqualizerPresets.gainsFor(current)
+        val updated = current.copy(
+            preset = clean,
+            userPresets = current.userPresets.filterNot { it.name == clean } + UserPreset(clean, gains),
+        )
+        updateEqualizer(updated)
+    }
+
+    fun deleteUserPreset(name: String) {
+        val current = equalizerSettings.value
+        val updated = current.copy(
+            preset = if (current.preset == name) "Normal" else current.preset,
+            userPresets = current.userPresets.filterNot { it.name == name },
+        )
+        updateEqualizer(updated)
     }
 
     fun updateAnimationSettings(settings: AnimationSettings) {
@@ -206,7 +249,9 @@ class MusoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleFavorite(songId: Long) {
         val isFavorite = songId in favoriteIds.value
-        viewModelScope.launch { container.userData.setFavorite(songId, !isFavorite) }
+        viewModelScope.launch { container.userData.setFavorite(songId, !isFavorite)
+            WidgetUpdater.onFavoriteChanged(getApplication(), viewModelScope)
+        }
     }
 
     fun createPlaylist(name: String, onCreated: (Long) -> Unit = {}) {
