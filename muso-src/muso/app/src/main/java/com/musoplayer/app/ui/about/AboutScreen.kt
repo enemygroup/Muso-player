@@ -130,7 +130,7 @@ fun AboutScreen(
         GlassCard {
             Text(text = "Version", color = MusoColors.TextSecondary, fontSize = 13.sp)
             Text(
-                text = stringResource(R.string.app_version),
+                text = com.musoplayer.app.BuildConfig.VERSION_NAME,
                 color = MusoColors.TextPrimary,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,

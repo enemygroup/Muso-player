@@ -118,7 +118,7 @@ fun SettingsScreen(
         SettingsRow(
             icon = Icons.Filled.Info,
             title = "About Application",
-            subtitle = "Version ${stringResource(R.string.app_version)}",
+            subtitle = "Version ${com.musoplayer.app.BuildConfig.VERSION_NAME}",
             onClick = onOpenAbout,
         )
         Spacer(Modifier.height(10.dp))
