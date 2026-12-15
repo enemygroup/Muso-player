@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,7 +75,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
 
         SettingsRow(
-            icon = androidx.compose.material.icons.Icons.Filled.Apps,
+            icon = Icons.Filled.Apps,
             title = "Home Screen Widgets",
             subtitle = "Look, corners and what each widget shows",
             onClick = onOpenWidgetSettings,
