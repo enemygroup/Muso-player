@@ -74,7 +74,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
 
         SettingsRow(
-            icon = androidx.compose.material.icons.Icons.Filled.Widgets,
+            icon = androidx.compose.material.icons.Icons.Filled.Apps,
             title = "Home Screen Widgets",
             subtitle = "Look, corners and what each widget shows",
             onClick = onOpenWidgetSettings,
