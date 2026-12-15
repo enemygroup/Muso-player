@@ -73,21 +73,14 @@ fun NowPlayingScreen(
         }
     }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
-    var heartDropTrigger by remember { mutableStateOf(0) }
-    val heartDropProgress = remember { Animatable(0f) }
-    LaunchedEffect(heartDropTrigger) {
-        if (heartDropTrigger > 0) {
-            heartDropProgress.snapTo(0f)
-            heartDropProgress.animateTo(1f, animationSpec = tween(durationMillis = 720))
-            heartDropProgress.snapTo(0f)
-        }
-    }
+    val heartRain = com.musoplayer.app.ui.animation.rememberHeartRainState()
 
     val songId = state.songId
     val durationMs = state.durationMs.coerceAtLeast(1L)
     val shownPosition = dragFraction?.let { (it * durationMs).toLong() } ?: state.positionMs
     val isFavorite = songId != null && songId in favorites
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -116,7 +109,7 @@ fun NowPlayingScreen(
             IconButton(
                 onClick = {
                     if (songId != null) {
-                        if (!isFavorite) heartDropTrigger++
+                        heartRain.burst()
                         vm.toggleFavorite(songId)
                     }
                 },
@@ -156,23 +149,6 @@ fun NowPlayingScreen(
                 )
             }
             SongArtwork(state.artworkUri, 280.dp, shape = CircleShape)
-            if (heartDropProgress.value > 0f) {
-                Icon(
-                    Icons.Filled.Favorite,
-                    contentDescription = null,
-                    tint = Color(0xFFFF304F),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .graphicsLayer {
-                            val progress = heartDropProgress.value
-                            translationY = progress * 145.dp.toPx()
-                            scaleX = 0.45f + progress * 1.45f
-                            scaleY = 0.45f + progress * 1.45f
-                            alpha = 1f - progress
-                        }
-                        .size(48.dp),
-                )
-            }
         }
         Spacer(Modifier.height(24.dp))
 
@@ -338,6 +314,9 @@ fun NowPlayingScreen(
             onReset = { vm.resetSongArtwork(songId) },
             onDismiss = { showArtworkEditor = false },
         )
+    }
+
+    com.musoplayer.app.ui.animation.HeartRainOverlay(state = heartRain, modifier = Modifier.fillMaxSize())
     }
 
     if (showPicker && songId != null) {
