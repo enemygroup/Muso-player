@@ -56,6 +56,7 @@ import com.musoplayer.app.ui.search.SearchScreen
 import com.musoplayer.app.ui.settings.PrivacyScreen
 import com.musoplayer.app.ui.settings.SettingsScreen
 import com.musoplayer.app.ui.theme.MusoColors
+import com.musoplayer.app.ui.widget.WidgetSettingsScreen
 import com.musoplayer.app.ui.theme.neumorphic
 
 import androidx.compose.runtime.getValue
@@ -69,6 +70,7 @@ object Routes {
     const val PRIVACY = "privacy"
     const val ANIMATION_STUDIO = "animation_studio"
     const val EQUALIZER = "equalizer"
+    const val WIDGET_SETTINGS = "widget_settings"
     const val APPEARANCE = "appearance"
     const val NOW_PLAYING = "now_playing"
     const val QUEUE = "queue"
@@ -131,6 +133,13 @@ fun MusoRoot() {
     val backStackEntry by nav.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route.orEmpty()
     val playback by vm.playback.state.collectAsStateWithLifecycle()
+    val openNowPlaying by NavRequests.openNowPlaying.collectAsStateWithLifecycle()
+    LaunchedEffect(openNowPlaying) {
+        if (openNowPlaying) {
+            nav.navigate(Routes.NOW_PLAYING)
+            NavRequests.consume()
+        }
+    }
     val animation by vm.animationSettings.collectAsStateWithLifecycle()
 
     val audioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -227,6 +236,7 @@ fun MusoRoot() {
                     onOpenPrivacy = { nav.navigate(Routes.PRIVACY) },
                     onOpenAnimationStudio = { nav.navigate(Routes.ANIMATION_STUDIO) },
                     onOpenEqualizer = { nav.navigate(Routes.EQUALIZER) },
+                    onOpenWidgetSettings = { nav.navigate(Routes.WIDGET_SETTINGS) },
                     onOpenAppearance = { nav.navigate(Routes.APPEARANCE) },
                     onOpenAppSettings = {
                         context.startActivity(
@@ -246,6 +256,9 @@ fun MusoRoot() {
             }
             composable(Routes.APPEARANCE) {
                 AppearanceScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable(Routes.WIDGET_SETTINGS) {
+                WidgetSettingsScreen(onBack = { nav.popBackStack() })
             }
             composable(Routes.EQUALIZER) {
                 EqualizerScreen(vm = vm, onBack = { nav.popBackStack() })

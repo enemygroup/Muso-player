@@ -12,4 +12,15 @@ Your music library is never uploaded to any server. The app does not collect per
 The only information stored is kept on this device: your playlists, favorites, custom artwork choices, playback history and settings.
 
 Artwork links you enter are fetched only to display the image. Uninstalling the app removes all of this data.</string>
+    <string name="widget_description">MUSO PLAYER now playing: art, progress, controls and favorite</string>
+    <string name="widget_idle">Tap play to start</string>
+    <string name="unknown_title">Unknown title</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="widget_mini_label">MUSO Mini Player</string>
+    <string name="widget_compact_label">MUSO Compact Player</string>
+    <string name="widget_premium_label">MUSO Premium Player</string>
+    <string name="widget_expanded_label">MUSO Expanded Player</string>
+    <string name="widget_mini_desc">Album art, song and play/pause</string>
+    <string name="widget_compact_desc">Art, song and all controls in one row</string>
+    <string name="widget_expanded_desc">Large art, progress, shuffle, repeat and favorite</string>
 </resources>

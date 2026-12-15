@@ -15,6 +15,7 @@ import com.musoplayer.app.MusoApplication
 import com.musoplayer.app.audio.MusoEqualizer
 import com.musoplayer.app.audio.BeatAudioSession
 import com.musoplayer.app.R
+import com.musoplayer.app.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -75,6 +76,7 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         startResumeTicker()
+        startWidgetTicker()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
@@ -86,6 +88,14 @@ class PlaybackService : MediaSessionService() {
             when (intent?.action) {
                 MusoNotificationProvider.ACTION_PREVIOUS -> player.seekToPrevious()
                 MusoNotificationProvider.ACTION_NEXT -> player.seekToNext()
+                WidgetUpdater.ACTION_FAVORITE -> player.currentMediaItem?.mediaId?.toLongOrNull()
+                    ?.let { WidgetUpdater.toggleFavorite(this, it, ioScope) }
+                WidgetUpdater.ACTION_SHUFFLE -> player.shuffleModeEnabled = !player.shuffleModeEnabled
+                WidgetUpdater.ACTION_REPEAT -> player.repeatMode = when (player.repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
                 MusoNotificationProvider.ACTION_PLAY_PAUSE ->
                     if (player.playWhenReady) player.pause() else player.play()
             }
@@ -102,6 +112,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         saveResumePoint()
+        WidgetUpdater.onStopped(this)
         mainScope.cancel()
         mediaSession?.release()
         mediaSession = null
@@ -113,6 +124,10 @@ class PlaybackService : MediaSessionService() {
     }
 
     private val playerListener = object : Player.Listener {
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            WidgetUpdater.onPlayerChanged(this@PlaybackService, player, ioScope)
+        }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (!isPlaying) saveResumePoint()
@@ -133,6 +148,14 @@ class PlaybackService : MediaSessionService() {
         while (isActive) {
             delay(RESUME_SAVE_INTERVAL_MS)
             if (player.isPlaying) saveResumePoint()
+        }
+    }
+
+    /** Moves the widget progress bar once a second while music plays. */
+    private fun startWidgetTicker() = mainScope.launch {
+        while (isActive) {
+            delay(2_000L)
+            if (player.isPlaying) WidgetUpdater.onProgressTick(this@PlaybackService, player)
         }
     }
 

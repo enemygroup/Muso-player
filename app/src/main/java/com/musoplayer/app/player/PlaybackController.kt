@@ -74,6 +74,7 @@ class PlaybackController private constructor(private val appContext: Context) {
                     c.addListener(listener)
                     publish(c)
                     startPositionTicker()
+                    flushExternal()
                 } catch (e: Exception) {
                     _state.value = PlaybackUiState(isConnected = false)
                 }
@@ -137,6 +138,30 @@ class PlaybackController private constructor(private val appContext: Context) {
     fun cancelSleepTimer() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
+    }
+
+    private var pendingExternal: android.net.Uri? = null
+
+    /** Plays an audio file that another app opened with MUSO PLAYER. Waits for the service if needed. */
+    fun playExternal(uri: android.net.Uri) {
+        pendingExternal = uri
+        flushExternal()
+    }
+
+    private fun flushExternal() {
+        val c = controller ?: return
+        val uri = pendingExternal ?: return
+        pendingExternal = null
+        val title = uri.lastPathSegment?.substringAfterLast('/') ?: "Audio file"
+        val item = MediaItem.Builder()
+            .setUri(uri)
+            .setMediaMetadata(
+                androidx.media3.common.MediaMetadata.Builder().setTitle(title).build()
+            )
+            .build()
+        c.setMediaItem(item)
+        c.prepare()
+        c.play()
     }
 
     fun togglePlayPause() {

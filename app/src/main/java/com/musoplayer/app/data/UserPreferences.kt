@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.musoplayer.app.animation.ANIMATION_STYLE_NAMES
 import com.musoplayer.app.audio.EqualizerSettings
+import com.musoplayer.app.audio.UserPreset
 import com.musoplayer.app.ui.theme.UiSettings
 import com.musoplayer.app.animation.AnimationColor
 import com.musoplayer.app.animation.AnimationSettings
@@ -58,6 +59,8 @@ class UserPreferences(context: Context) {
         val EQ_CUSTOM = stringPreferencesKey("eq_custom")
         val EQ_BASS = intPreferencesKey("eq_bass")
         val EQ_VIRTUALIZER = intPreferencesKey("eq_virtualizer")
+        val EQ_REVERB = intPreferencesKey("eq_reverb")
+        val EQ_USER_PRESETS = stringPreferencesKey("eq_user_presets")
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
         val UI_DARK = booleanPreferencesKey("ui_dark")
         val UI_SHADOW = floatPreferencesKey("ui_shadow")
@@ -142,6 +145,8 @@ class UserPreferences(context: Context) {
                 ?.takeIf { it.size == 10 } ?: d.custom,
             bassBoost = p[Keys.EQ_BASS] ?: d.bassBoost,
             virtualizer = p[Keys.EQ_VIRTUALIZER] ?: d.virtualizer,
+            reverb = p[Keys.EQ_REVERB] ?: d.reverb,
+            userPresets = decodeUserPresets(p[Keys.EQ_USER_PRESETS]),
         )
     }
 
@@ -191,6 +196,8 @@ class UserPreferences(context: Context) {
             it[Keys.EQ_CUSTOM] = s.custom.joinToString(",")
             it[Keys.EQ_BASS] = s.bassBoost
             it[Keys.EQ_VIRTUALIZER] = s.virtualizer
+            it[Keys.EQ_REVERB] = s.reverb
+            it[Keys.EQ_USER_PRESETS] = encodeUserPresets(s.userPresets)
         }
     }
 
@@ -239,4 +246,24 @@ class UserPreferences(context: Context) {
     suspend fun setEqualizerPreset(name: String) {
         store.edit { it[Keys.EQ_PRESET] = name }
     }
+
+    /** Format: name=g1,g2,...,g10 entries separated by '|'. Names cannot contain the separators. */
+    private fun encodeUserPresets(presets: List<UserPreset>): String =
+        presets.joinToString("|") { preset ->
+            "${cleanName(preset.name)}=${preset.gains.joinToString(",")}"
+        }
+
+    private fun decodeUserPresets(raw: String?): List<UserPreset> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split("|").mapNotNull { entry ->
+            val split = entry.indexOf('=')
+            if (split <= 0) return@mapNotNull null
+            val name = entry.substring(0, split)
+            val gains = entry.substring(split + 1).split(",").mapNotNull { it.toFloatOrNull() }
+            if (gains.size == 10) UserPreset(name, gains) else null
+        }
+    }
+
+    private fun cleanName(name: String): String =
+        name.replace(Regex("[|=,]"), " ").trim()
 }

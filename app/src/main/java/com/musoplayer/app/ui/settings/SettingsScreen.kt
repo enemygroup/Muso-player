@@ -40,6 +40,7 @@ fun SettingsScreen(
     onOpenPrivacy: () -> Unit,
     onOpenAnimationStudio: () -> Unit,
     onOpenEqualizer: () -> Unit,
+    onOpenWidgetSettings: () -> Unit = {},
     onOpenAppearance: () -> Unit,
     onOpenAppSettings: () -> Unit,
 ) {
@@ -72,6 +73,13 @@ fun SettingsScreen(
         }
         Spacer(Modifier.height(12.dp))
 
+        SettingsRow(
+            icon = androidx.compose.material.icons.Icons.Filled.Widgets,
+            title = "Home Screen Widgets",
+            subtitle = "Look, corners and what each widget shows",
+            onClick = onOpenWidgetSettings,
+        )
+        Spacer(Modifier.height(10.dp))
         SettingsRow(
             icon = Icons.Filled.Refresh,
             title = "Scan Music",
@@ -110,7 +118,7 @@ fun SettingsScreen(
         SettingsRow(
             icon = Icons.Filled.Info,
             title = "About Application",
-            subtitle = "Version ${stringResource(R.string.app_version)}",
+            subtitle = "Version ${com.musoplayer.app.BuildConfig.VERSION_NAME}",
             onClick = onOpenAbout,
         )
         Spacer(Modifier.height(10.dp))
