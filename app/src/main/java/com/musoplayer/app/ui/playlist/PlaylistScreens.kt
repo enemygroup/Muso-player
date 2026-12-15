@@ -37,6 +37,7 @@ import com.musoplayer.app.ui.components.TextInputDialog
 import com.musoplayer.app.ui.components.artworkFor
 import com.musoplayer.app.ui.components.showArtworkResult
 import com.musoplayer.app.ui.theme.MusoColors
+import com.musoplayer.app.ui.animation.entranceAnimation
 import kotlin.random.Random
 
 import androidx.compose.runtime.getValue
@@ -75,8 +76,11 @@ fun PlaylistsScreen(vm: MusoViewModel, onOpenPlaylist: (Long) -> Unit) {
             EmptyMessage("No playlists yet. Tap + to create one.")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(playlists, key = { it.id }) { playlist ->
-                    GlassCard(onClick = { onOpenPlaylist(playlist.id) }) {
+                itemsIndexed(playlists, key = { _, it -> it.id }) { index, playlist ->
+                    GlassCard(
+                        modifier = Modifier.entranceAnimation(index),
+                        onClick = { onOpenPlaylist(playlist.id) },
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SongArtwork(playlist.coverUri, 56.dp)
                             Spacer(Modifier.width(14.dp))

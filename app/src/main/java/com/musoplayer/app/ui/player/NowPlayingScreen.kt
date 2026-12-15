@@ -44,6 +44,8 @@ import com.musoplayer.app.ui.components.SongArtwork
 import com.musoplayer.app.ui.components.showArtworkResult
 import com.musoplayer.app.ui.playlist.PickPlaylistDialog
 import com.musoplayer.app.ui.theme.MusoColors
+import com.musoplayer.app.ui.animation.artMotion
+import com.musoplayer.app.ui.animation.pressScale
 import com.musoplayer.app.ui.theme.neumorphic
 import com.musoplayer.app.utils.formatDuration
 
@@ -74,6 +76,9 @@ fun NowPlayingScreen(
     }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     val heartRain = com.musoplayer.app.ui.animation.rememberHeartRainState()
+
+    val beatLevel by com.musoplayer.app.audio.BeatAudioMonitor.level.collectAsStateWithLifecycle()
+    val motionOn = animation.enabled
 
     val songId = state.songId
     val durationMs = state.durationMs.coerceAtLeast(1L)
@@ -148,7 +153,12 @@ fun NowPlayingScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            SongArtwork(state.artworkUri, 280.dp, shape = CircleShape)
+            SongArtwork(
+                state.artworkUri,
+                280.dp,
+                modifier = Modifier.artMotion(state.isPlaying, beatLevel, motionOn),
+                shape = CircleShape,
+            )
         }
         Spacer(Modifier.height(24.dp))
 
@@ -207,6 +217,7 @@ fun NowPlayingScreen(
                     .size(72.dp)
                     .neumorphic(corner = 36.dp, depth = 8.dp)
                     .clip(CircleShape)
+                    .pressScale(0.9f)
                     .clickable { vm.playback.togglePlayPause() },
                 contentAlignment = Alignment.Center,
             ) {

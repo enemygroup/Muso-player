@@ -299,7 +299,7 @@ fun HomeScreen(
                         }
                     }
                 }
-                itemsIndexed(homeSongs, key = { _, song -> song.id }) { _, song ->
+                itemsIndexed(homeSongs, key = { _, song -> song.id }) { homeIndex, song ->
                     val index = songs.indexOfFirst { it.id == song.id }
                     SongRow(
                         song = song,
@@ -314,6 +314,7 @@ fun HomeScreen(
                                 Toast.makeText(context, "Now playing song removed from Home. Playback continues.", Toast.LENGTH_SHORT).show()
                             }
                         } else null,
+                        entranceIndex = homeIndex,
                         isCurrent = song.id == playback.songId,
                         onClick = {
                             if (selectedIds.isNotEmpty()) {

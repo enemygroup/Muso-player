@@ -5,6 +5,14 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -184,7 +192,11 @@ fun MusoRoot() {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column {
-                if (showMiniPlayer) {
+                AnimatedVisibility(
+                    visible = showMiniPlayer,
+                    enter = slideInVertically { it } + fadeIn(tween(260)),
+                    exit = slideOutVertically { it } + fadeOut(tween(200)),
+                ) {
                     MiniPlayer(
                         state = playback,
                         onOpen = { nav.navigate(Routes.NOW_PLAYING) },
@@ -203,6 +215,10 @@ fun MusoRoot() {
             navController = nav,
             startDestination = Routes.HOME,
             modifier = Modifier.padding(innerPadding),
+            enterTransition = { fadeIn(tween(320)) + slideInHorizontally(tween(320)) { it / 8 } },
+            exitTransition = { fadeOut(tween(200)) },
+            popEnterTransition = { fadeIn(tween(320)) },
+            popExitTransition = { fadeOut(tween(200)) + slideOutHorizontally(tween(200)) { it / 8 } },
         ) {
             composable(Routes.HOME) {
                 HomeScreen(

@@ -34,6 +34,8 @@ import com.musoplayer.app.model.Song
 import com.musoplayer.app.player.PlaybackUiState
 import com.musoplayer.app.repository.LibraryState
 import com.musoplayer.app.ui.theme.MusoColors
+import com.musoplayer.app.ui.animation.entranceAnimation
+import com.musoplayer.app.ui.animation.pressScale
 import com.musoplayer.app.ui.theme.MusoPalette
 import com.musoplayer.app.ui.theme.neumorphic
 import com.musoplayer.app.utils.albumArtUri
@@ -186,6 +188,7 @@ fun SongRow(
     onClick: () -> Unit,
     onHold: (() -> Unit)? = null,
     onSwipeDismiss: (() -> Unit)? = null,
+    entranceIndex: Int = -1,
     trailing: @Composable () -> Unit = {},
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -205,6 +208,7 @@ fun SongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (entranceIndex >= 0) Modifier.entranceAnimation(entranceIndex) else Modifier)
             // Outer padding leaves room for the neumorphic shadow to show.
             .padding(horizontal = 4.dp, vertical = 3.dp)
             .then(if (isCurrent) Modifier.neumorphic(corner = 14.dp, depth = 4.dp) else Modifier)
